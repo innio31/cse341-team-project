@@ -1,0 +1,72 @@
+<%- include('./partials/header') %>
+
+    <section>
+        <h1>Bookings Admin</h1>
+        <p>Manage all customer bookings below.</p>
+
+        <div id="bookings-loading">Loading bookings...</div>
+        <div id="bookings-error" style="color: red; display: none;"></div>
+
+        <table border="1" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+            <thead>
+                <tr>
+                    <th>Confirmation Code</th>
+                    <th>Date Created</th>
+                    <th>Passenger Name</th>
+                    <th>Email</th>
+                </tr>
+            </thead>
+            <tbody id="bookings-list">
+                <!-- Data will be injected here -->
+            </tbody>
+        </table>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const loading = document.getElementById('bookings-loading');
+            const errorDiv = document.getElementById('bookings-error');
+            const list = document.getElementById('bookings-list');
+
+            try {
+                const response = await fetch('/api/bookings');
+                if (!response.ok) throw new Error('Failed to fetch bookings');
+
+                const bookings = await response.json();
+
+                loading.style.display = 'none';
+
+                if (bookings.length === 0) {
+                    list.innerHTML = '<tr><td colspan="4" style="text-align: center;">No bookings found.</td></tr>';
+                    return;
+                }
+
+                bookings.forEach(booking => {
+                    // Fallbacks in case the fields are named differently in your form
+                    const firstName = booking.firstName || '';
+                    const lastName = booking.lastName || '';
+                    const fullName = `${firstName} ${lastName}`.trim() || 'N/A';
+                    const email = booking.email || 'N/A';
+                    const date = booking.createdAt ? new Date(booking.createdAt).toLocaleString() : 'N/A';
+
+                    const row = `
+                    <tr>
+                        <td style="padding: 8px;">${booking.id}</td>
+                        <td style="padding: 8px;">${date}</td>
+                        <td style="padding: 8px;">${fullName}</td>
+                        <td style="padding: 8px;">${email}</td>
+                    </tr>
+                `;
+                    list.insertAdjacentHTML('beforeend', row);
+                });
+
+            } catch (error) {
+                console.error("Error loading bookings:", error);
+                loading.style.display = 'none';
+                errorDiv.style.display = 'block';
+                errorDiv.textContent = "Failed to load bookings. Please try again later.";
+            }
+        });
+    </script>
+
+    <%- include('./partials/footer') %>
