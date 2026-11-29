@@ -1,7 +1,6 @@
-import { MongoClient } from 'mongodb';
+import mongoose from 'mongoose';
 
 let database;
-let client;
 
 const connectToDb = async (options = {}) => {
   if (database) {
@@ -9,15 +8,21 @@ const connectToDb = async (options = {}) => {
   }
 
   const connectionString = options.connectionString || process.env.MONGODB_URI;
-  const databaseName = options.databaseName || process.env.MONGODB_DB_NAME || 'practice';
+  const databaseName = options.databaseName || process.env.MONGODB_DB_NAME || 'kizuna';
 
   if (!connectionString) {
     throw new Error('MONGODB_URI is required.');
   }
 
-  client = new MongoClient(connectionString);
-  await client.connect();
-  database = client.db(databaseName);
+  // Connect using Mongoose
+  await mongoose.connect(connectionString, {
+    dbName: databaseName
+  });
+
+  console.log('Connected to MongoDB via Mongoose');
+
+  // Bridge to the native driver for legacy code
+  database = mongoose.connection.db;
   return database;
 };
 
@@ -29,11 +34,8 @@ const getDb = () => {
 };
 
 const closeDb = async () => {
-  if (client) {
-    await client.close();
-    client = undefined;
-    database = undefined;
-  }
+  await mongoose.disconnect();
+  database = undefined;
 };
 
 export { closeDb, connectToDb, getDb };
