@@ -52,6 +52,10 @@ export async function renderTripDetails(req, res) {
             return res.status(404).send("Trip Not Found");
         }
 
+        // Keeping the schedules fetch for now until Feature Set 2 is fully merged
+        const { getDb } = await import("../db/connect.js");
+        details.schedules = await getDb().collection("schedules").find({ tripId }).toArray();
+
         res.render("trips/details", {
             title: "Trip Details",
             details,
