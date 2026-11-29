@@ -1,5 +1,6 @@
 import railTripsRouter from './trips.js';
-import { trainsApi, trainsPage } from './trains.js';
+import { trainsPage } from './trains.js'; // Removed trainsApi from this import
+import apiRouter from './api-routes.js'; // NEW IMPORT
 import { Router } from 'express';
 import { homePage, aboutPage, testErrorPage } from './index.js';
 
@@ -14,8 +15,8 @@ router.get('/about', aboutPage);
 // Trains page
 router.get('/trains', trainsPage);
 
-// Trains API
-router.get('/api/trains', trainsApi);
+// API Routes (Trains and Trips)
+router.use('/api', apiRouter); // NEW: This handles /api/trains and /api/trips
 
 // Rail trips
 router.use('/trips', railTripsRouter);
