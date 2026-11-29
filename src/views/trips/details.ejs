@@ -1,102 +1,195 @@
 <%- include('../partials/header') %>
 
-<article class="route-detail">
-    <div class="route-header">
-        <div class="route-header-content">
-            <h1 class="route-name"><%= details.name %></h1>
-            <p class="route-description"><%= details.description %></p>
-            
-            <% if (details.highlights && details.highlights.length > 0) { %>
-            <div class="highlights">
-                <% details.highlights.forEach(function(highlight) { %>
-                <span class="highlight-tag"><%= highlight %></span>
-                <% }); %>
-            </div>
-            <% } %>
-        </div>
-        
-        <% if (details.imageUrl) { %>
-        <div class="route-image">
-            <img src="<%= details.imageUrl %>" alt="<%= details.name %>">
-        </div>
-        <% } %>
-    </div>
+    <article class="route-detail">
+        <div class="route-header">
+            <div class="route-header-content">
+                <h1 class="route-name">
+                    <%= details.name %>
+                </h1>
+                <p class="route-description">
+                    <%= details.description %>
+                </p>
 
-    <div class="route-info">
-        <div class="info-grid">
-            <div class="info-item">
-                <span class="info-label">Region</span>
-                <span class="info-value region-<%= details.region %>"><%= details.region.charAt(0).toUpperCase() + details.region.slice(1) %></span>
-            </div>
-            
-            <div class="info-item">
-                <span class="info-label">Duration</span>
-                <span class="info-value"><%= details.duration %></span>
-            </div>
-            
-            <div class="info-item">
-                <span class="info-label">Distance</span>
-                <span class="info-value"><%= details.distance %> km</span>
-            </div>
-            
-            <div class="info-item">
-                <span class="info-label">Best Season</span>
-                <span class="info-value season-<%= details.bestSeason %>"><%= details.bestSeason.charAt(0).toUpperCase() + details.bestSeason.slice(1) %></span>
-            </div>
-        </div>
-
-        <div class="route-stations">
-            <h2>Trip</h2>
-            <div class="stations">
-                <div class="station">
-                    <span class="station-label">Start</span>
-                    <span class="station-name"><%= details.startStation.charAt(0).toUpperCase() + details.startStation.slice(1) %></span>
-                </div>
-                <div class="station">
-                    <span class="station-label">End</span>
-                    <span class="station-name"><%= details.endStation.charAt(0).toUpperCase() + details.endStation.slice(1) %></span>
-                </div>
-            </div>
-        </div>
-
-        <div class="route-operating">
-            <h2>Operating Schedule</h2>
-            <div class="months-grid">
-                <% details.operatingMonths.forEach(function(month) { %>
-                <span class="month-badge"><%= month %></span>
-                <% }); %>
-            </div>
-        </div>
-
-        <% if (details.schedules && details.schedules.length > 0) { %>
-        <div class="route-schedules">
-            <h2>Available Schedules</h2>
-            <div class="schedules-grid">
-                <% details.schedules.forEach(function(schedule) { %>
-                <div class="schedule-card">
-                    <div class="schedule-times">
-                        <div class="time-block">
-                            <span class="time-label">Departs</span>
-                            <span class="time-value"><%= schedule.departureTime %></span>
-                        </div>
-                        <span class="time-arrow">→</span>
-                        <div class="time-block">
-                            <span class="time-label">Arrives</span>
-                            <span class="time-value"><%= schedule.arrivalTime %></span>
-                        </div>
+                <% if (details.highlights && details.highlights.length> 0) { %>
+                    <div class="highlights">
+                        <% details.highlights.forEach(function(highlight) { %>
+                            <span class="highlight-tag">
+                                <%= highlight %>
+                            </span>
+                            <% }); %>
                     </div>
-                    <div class="schedule-days">
-                        <% schedule.daysOfWeek.forEach(function(day) { %>
-                        <span class="day-badge"><%= day.substring(0, 3) %></span>
+                    <% } %>
+            </div>
+
+            <% if (details.imageUrl) { %>
+                <div class="route-image">
+                    <img src="<%= details.imageUrl %>" alt="<%= details.name %>">
+                </div>
+                <% } %>
+        </div>
+
+        <div class="route-info">
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Region</span>
+                    <span class="info-value region-<%= details.region %>">
+                        <%= details.region.charAt(0).toUpperCase() + details.region.slice(1) %>
+                    </span>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">Duration</span>
+                    <span class="info-value">
+                        <%= details.duration %>
+                    </span>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">Distance</span>
+                    <span class="info-value">
+                        <%= details.distance %> km
+                    </span>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">Best Season</span>
+                    <span class="info-value season-<%= details.bestSeason %>">
+                        <%= details.bestSeason.charAt(0).toUpperCase() + details.bestSeason.slice(1) %>
+                    </span>
+                </div>
+            </div>
+
+            <div class="route-stations">
+                <h2>Trip</h2>
+                <div class="stations">
+                    <div class="station">
+                        <span class="station-label">Start</span>
+                        <span class="station-name">
+                            <%= details.startStation.charAt(0).toUpperCase() + details.startStation.slice(1) %>
+                        </span>
+                    </div>
+                    <div class="station">
+                        <span class="station-label">End</span>
+                        <span class="station-name">
+                            <%= details.endStation.charAt(0).toUpperCase() + details.endStation.slice(1) %>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="route-operating">
+                <h2>Operating Schedule</h2>
+                <div class="months-grid">
+                    <% details.operatingMonths.forEach(function(month) { %>
+                        <span class="month-badge">
+                            <%= month %>
+                        </span>
                         <% }); %>
-                    </div>
-                    <a href="/trips/booking/<%= schedule.id %>" class="book-btn">Book Now</a>
                 </div>
-                <% }); %>
+            </div>
+
+            <div class="route-schedules">
+                <h2>Available Schedules</h2>
+
+                <!-- Month Filter -->
+                <div style="margin-bottom: 1rem;">
+                    <label for="month-filter">Filter by Month:</label>
+                    <select id="month-filter">
+                        <option value="">All Months</option>
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
+
+                <div class="schedules-grid" id="schedules-container">
+                    <p id="schedules-loading">Loading schedules...</p>
+                </div>
             </div>
         </div>
-        <% } %>
-    </div>
-</article>
+    </article>
 
-<%- include('../partials/footer') %>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tripId = "<%= details.id %>";
+            const schedulesContainer = document.getElementById('schedules-container');
+            const monthFilter = document.getElementById('month-filter');
+
+            async function loadSchedules(month = '') {
+                schedulesContainer.innerHTML = '<p>Loading schedules...</p>';
+
+                try {
+                    let url = `/api/trips/${tripId}/schedules`;
+                    if (month) {
+                        url += `?month=${month}`;
+                    }
+
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error('Failed to fetch schedules');
+
+                    const schedules = await response.json();
+
+                    schedulesContainer.innerHTML = '';
+
+                    if (schedules.length === 0) {
+                        schedulesContainer.innerHTML = '<p>No schedules available for this selection.</p>';
+                        return;
+                    }
+
+                    schedules.forEach(schedule => {
+                        // Create day badges
+                        let daysHtml = '';
+                        if (schedule.daysOfWeek && Array.isArray(schedule.daysOfWeek)) {
+                            schedule.daysOfWeek.forEach(day => {
+                                daysHtml += `<span class="day-badge">${day.substring(0, 3)}</span>`;
+                            });
+                        }
+
+                        const card = `
+                        <div class="schedule-card">
+                            <div class="schedule-times">
+                                <div class="time-block">
+                                    <span class="time-label">Departs</span>
+                                    <span class="time-value">${schedule.departureTime}</span>
+                                </div>
+                                <span class="time-arrow">→</span>
+                                <div class="time-block">
+                                    <span class="time-label">Arrives</span>
+                                    <span class="time-value">${schedule.arrivalTime}</span>
+                                </div>
+                            </div>
+                            <div class="schedule-days">
+                                ${daysHtml}
+                            </div>
+                            <a href="/trips/booking/${schedule.id}" class="book-btn">Book Now</a>
+                        </div>
+                    `;
+                        schedulesContainer.insertAdjacentHTML('beforeend', card);
+                    });
+
+                } catch (error) {
+                    console.error("Error loading schedules:", error);
+                    schedulesContainer.innerHTML = '<p style="color:red;">Failed to load schedules.</p>';
+                }
+            }
+
+            // Initial load
+            loadSchedules();
+
+            // Listen for month changes
+            monthFilter.addEventListener('change', (e) => {
+                loadSchedules(e.target.value);
+            });
+        });
+    </script>
+
+    <%- include('../partials/footer') %>
