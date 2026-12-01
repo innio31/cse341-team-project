@@ -3,6 +3,7 @@ import Path from 'path';
 import { fileURLToPath } from 'url';
 import pkg from './package.json' with { type: 'json' };
 import globalMiddleware from './src/middleware/global.js';
+import { loadUser } from './src/middleware/auth.js';
 import routes from './src/routes/router.js';
 import session from 'express-session';
 
@@ -10,6 +11,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = Path.dirname(__filename);
 
 const app = express();
+
+// Parse HTML form submissions.
+app.use(express.urlencoded({ extended: true }));
 
 // Add version info to res.locals for access in templates.
 app.use((req, res, next) => {
@@ -38,6 +42,7 @@ app.use(
 );
 
 app.use(globalMiddleware);
+app.use(loadUser);
 app.use('/', routes);
 
 // Catch requests that did not match a route.

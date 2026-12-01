@@ -1,0 +1,66 @@
+
+<%- include('partials/header', { title: 'Create Account' }) %>
+
+<section class="content">
+    <h1>Create an Account</h1>
+    <p>Register to access Kizuna Rail services.</p>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+        <div class="error-message" role="alert">
+            <%= error %>
+        </div>
+    <% } %>
+
+    <form action="/register" method="POST">
+        <div class="form-group">
+            <label for="displayName">Full Name</label>
+            <input
+                type="text"
+                id="displayName"
+                name="displayName"
+                required
+                autocomplete="name"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                required
+                autocomplete="username"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email Address</label>
+            <input
+                type="email"
+                id="email"
+                name="email"
+                required
+                autocomplete="email"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+            >
+        </div>
+
+        <button type="submit">Create Account</button>
+    </form>
+
+    <p>Already have an account? <a href="/login">Log in</a></p>
+</section>
+
+<%- include('partials/footer') %>

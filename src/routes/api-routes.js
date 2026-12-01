@@ -2,6 +2,10 @@ import { Router } from 'express';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { getAllBookings } from '../controllers/bookings.js';
 import { getSchedulesForTrip, getSchedulesForTripAndMonth } from '../controllers/schedules.js';
+import {
+    requireApiLogin,
+    requireApiRole,
+} from '../middleware/auth.js';
 
 const router = Router();
 
@@ -44,5 +48,6 @@ router.get('/trips/:id/schedules', (req, res, next) => {
 // ==========================================
 // @route GET /api/bookings
 router.get('/bookings', getAllBookings);
+
 
 export default router;
