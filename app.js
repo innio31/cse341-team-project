@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import pkg from './package.json' with { type: 'json' };
 import globalMiddleware from './src/middleware/global.js';
 import routes from './src/routes/router.js';
+import session from 'express-session';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = Path.dirname(__filename);
@@ -21,9 +22,20 @@ app.use(express.static(Path.join(__dirname, 'public')));
 app.set('view engine', 'ejs');
 app.set('views', Path.join(__dirname, 'src/views'));
 
-// Parse JSON and URL-encoded request bodies.
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Configure session management.
+app.use(
+    session({
+        secret: process.env.SESSION_SECRET,
+        resave: false,
+        saveUninitialized: false,
+        cookie: {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 1000 * 60 * 60 * 24 // 24 hours
+        }
+    })
+);
 
 app.use(globalMiddleware);
 app.use('/', routes);
