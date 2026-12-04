@@ -12,8 +12,9 @@ const __dirname = Path.dirname(__filename);
 
 const app = express();
 
-// Parse HTML form submissions.
-app.use(express.urlencoded({ extended: true }));
+// Parse JSON and URL-encoded request bodies.
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Add version info to res.locals for access in templates.
 app.use((req, res, next) => {
@@ -29,7 +30,7 @@ app.set('views', Path.join(__dirname, 'src/views'));
 // Configure session management.
 app.use(
     session({
-        secret: process.env.SESSION_SECRET,
+        secret: process.env.SESSION_SECRET || 'dev-only-insecure-session-secret-change-me',
         resave: false,
         saveUninitialized: false,
         cookie: {
