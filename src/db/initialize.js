@@ -26,6 +26,20 @@ const initializeDatabase = async (db) => {
   const bookings = db.collection('bookings');
   await bookings.deleteMany({});
   await bookings.createIndex({ id: 1 }, { unique: true });
+  // Ensure standard roles exist without deleting existing roles.
+  const roles = db.collection('roles');
+
+  await roles.createIndex({ name: 1 }, { unique: true });
+
+  const standardRoles = ['customer', 'admin'];
+
+  for (const roleName of standardRoles) {
+    await roles.updateOne(
+      { name: roleName },
+      { $setOnInsert: { name: roleName } },
+      { upsert: true }
+    );
+  }
 };
 
 export { initializeDatabase, starterCollections };
