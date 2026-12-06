@@ -186,4 +186,122 @@ describe('Protected User Admin Page and API (Feature Set 3)', () => {
     const deleteAgain = await agent.delete(`/api/users/${targetId}`);
     expect(deleteAgain.status).toBe(404);
   });
+
+  test('enforces role changes and user deletion immediately on existing sessions', async () => {
+    const primaryAdminId = await seedAccount({
+      displayName: 'Primary Admin',
+      username: 'primaryadmin',
+      email: 'primary@example.com',
+      password: 'Password123!',
+      roleName: 'admin'
+    });
+    const secondaryAdminId = await seedAccount({
+      displayName: 'Secondary Admin',
+      username: 'secondaryadmin',
+      email: 'secondary@example.com',
+      password: 'Password123!',
+      roleName: 'admin'
+    });
+
+    const primaryAgent = await loginAs('primary@example.com', 'Password123!');
+    const secondaryAgent = await loginAs('secondary@example.com', 'Password123!');
+
+    // Secondary admin initially has admin privileges
+    const initialDash = await secondaryAgent.get('/admin-dashboard');
+    expect(initialDash.status).toBe(200);
+
+    const initialList = await secondaryAgent.get('/api/users');
+    expect(initialList.status).toBe(200);
+    expect(initialList.body).toHaveLength(2);
+
+    // Primary admin demotes secondary admin to customer
+    const demoteRes = await primaryAgent.put(`/api/users/${secondaryAdminId}`).send({
+      displayName: 'Secondary Admin',
+      username: 'secondaryadmin',
+      email: 'secondary@example.com',
+      role: 'customer'
+    });
+    expect(demoteRes.status).toBe(200);
+    expect(demoteRes.body.role).toBe('customer');
+
+    // Without logging in again, secondary admin immediately loses admin access
+    const demotedDash = await secondaryAgent.get('/admin-dashboard');
+    expect(demotedDash.status).toBe(403);
+
+    const demotedList = await secondaryAgent.get('/api/users');
+    expect(demotedList.status).toBe(200);
+    expect(demotedList.body).toHaveLength(1);
+    expect(demotedList.body[0].id).toBe(secondaryAdminId);
+    expect(demotedList.body[0].role).toBe('customer');
+
+    const demotedEditOther = await secondaryAgent.put(`/api/users/${primaryAdminId}`).send({
+      displayName: 'Hacked Primary',
+      username: 'primaryadmin',
+      email: 'primary@example.com'
+    });
+    expect(demotedEditOther.status).toBe(403);
+
+    // Primary admin deletes secondary user -> secondary session is invalidated immediately
+    const deleteRes = await primaryAgent.delete(`/api/users/${secondaryAdminId}`);
+    expect(deleteRes.status).toBe(204);
+
+    const deletedApiRes = await secondaryAgent.get('/api/users');
+    expect(deletedApiRes.status).toBe(401);
+
+    const deletedPageRes = await secondaryAgent.get('/users');
+    expect(deletedPageRes.status).toBe(302);
+    expect(deletedPageRes.headers.location).toBe('/login');
+  });
+
+  test('prevents demoting or deleting the last remaining administrator', async () => {
+    const soloAdminId = await seedAccount({
+      displayName: 'Solo Admin',
+      username: 'soloadmin',
+      email: 'solo@example.com',
+      password: 'Password123!',
+      roleName: 'admin'
+    });
+    const customerId = await seedAccount({
+      displayName: 'Regular Customer',
+      username: 'regcustomer',
+      email: 'customer@example.com',
+      password: 'Password123!',
+      roleName: 'customer'
+    });
+
+    const adminAgent = await loginAs('solo@example.com', 'Password123!');
+
+    // Cannot demote the only admin
+    const demoteLastRes = await adminAgent.put(`/api/users/${soloAdminId}`).send({
+      displayName: 'Solo Admin',
+      username: 'soloadmin',
+      email: 'solo@example.com',
+      role: 'customer'
+    });
+    expect(demoteLastRes.status).toBe(409);
+
+    // Cannot delete the only admin
+    const deleteLastRes = await adminAgent.delete(`/api/users/${soloAdminId}`);
+    expect(deleteLastRes.status).toBe(409);
+
+    // Promoting another user creates a second admin
+    const promoteRes = await adminAgent.put(`/api/users/${customerId}`).send({
+      displayName: 'Regular Customer',
+      username: 'regcustomer',
+      email: 'customer@example.com',
+      role: 'admin'
+    });
+    expect(promoteRes.status).toBe(200);
+    expect(promoteRes.body.role).toBe('admin');
+
+    // Now the original admin can be demoted safely because another admin remains
+    const demoteWithBackupRes = await adminAgent.put(`/api/users/${soloAdminId}`).send({
+      displayName: 'Solo Admin',
+      username: 'soloadmin',
+      email: 'solo@example.com',
+      role: 'customer'
+    });
+    expect(demoteWithBackupRes.status).toBe(200);
+    expect(demoteWithBackupRes.body.role).toBe('customer');
+  });
 });

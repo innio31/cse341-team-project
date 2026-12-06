@@ -31,6 +31,18 @@ export async function getRoleByName(name) {
 }
 
 /**
+ * Count users that currently hold the specified role name.
+ */
+export async function countUsersByRole(roleName) {
+  const roleDoc = await Role.findOne({ name: roleName }).lean();
+  if (!roleDoc) {
+    return 0;
+  }
+
+  return User.countDocuments({ role: roleDoc._id });
+}
+
+/**
  * Find a user by username or email.
  */
 export async function findUserByUsernameOrEmail(username, email) {

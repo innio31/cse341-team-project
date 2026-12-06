@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import {
+  countUsersByRole,
   getAllUsers as findAllUsers,
   getSafeUserById,
   updateUserById,
@@ -97,6 +98,25 @@ export const updateUser = async (req, res) => {
       }
     }
 
+    const existingUser = await getSafeUserById(id);
+    if (!existingUser) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    // Prevent demoting the last remaining administrator
+    if (
+      existingUser.role === 'admin' &&
+      updates.roleName !== undefined &&
+      updates.roleName !== 'admin'
+    ) {
+      const adminCount = await countUsersByRole('admin');
+      if (adminCount <= 1) {
+        return res.status(409).json({
+          message: 'Cannot demote the last remaining administrator.'
+        });
+      }
+    }
+
     const updatedUser = await updateUserById(id, updates);
     if (!updatedUser) {
       return res.status(404).json({ message: 'User not found.' });
@@ -146,6 +166,21 @@ export const deleteUser = async (req, res) => {
       return res.status(403).json({ message: 'Forbidden: you can only delete your own account.' });
     }
 
+    const existingUser = await getSafeUserById(id);
+    if (!existingUser) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    // Prevent deleting the last remaining administrator
+    if (existingUser.role === 'admin') {
+      const adminCount = await countUsersByRole('admin');
+      if (adminCount <= 1) {
+        return res.status(409).json({
+          message: 'Cannot delete the last remaining administrator.'
+        });
+      }
+    }
+
     const deletedUser = await deleteUserById(id);
     if (!deletedUser) {
       return res.status(404).json({ message: 'User not found.' });
@@ -157,6 +192,7 @@ export const deleteUser = async (req, res) => {
           resolve();
         });
       });
+      res.clearCookie('connect.sid', { path: '/' });
       return res.status(200).json({
         message: 'Your account has been deleted.',
         selfDeleted: true

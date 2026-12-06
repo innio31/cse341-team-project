@@ -89,7 +89,8 @@
         }
 
         const currentUserId = container.dataset.currentUserId;
-        const isAdmin = container.dataset.currentUserRole === 'admin';
+        const currentUserRole = container.dataset.currentUserRole;
+        const isAdmin = currentUserRole === 'admin';
         let usersById = new Map();
 
         const showStatus = (text, type = 'info') => {
@@ -173,9 +174,19 @@
                     body: JSON.stringify(payload)
                 });
 
+                if (response.status === 401) {
+                    window.location.href = '/login';
+                    return;
+                }
+
                 const data = await response.json();
                 if (!response.ok) {
                     showStatus(data.message || 'Unable to update user.', 'error');
+                    return;
+                }
+
+                if (data.id === currentUserId && data.role !== currentUserRole) {
+                    window.location.reload();
                     return;
                 }
 
@@ -216,6 +227,11 @@
                 const response = await fetch(`/api/users/${encodeURIComponent(item.id)}`, {
                     method: 'DELETE'
                 });
+
+                if (response.status === 401) {
+                    window.location.href = '/login';
+                    return;
+                }
 
                 if (response.status === 204) {
                     usersById.delete(item.id);

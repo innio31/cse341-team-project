@@ -177,7 +177,7 @@ router.get('/users', requireApiLogin, getUsers);
  *       404:
  *         description: User not found
  *       409:
- *         description: Duplicate username or email
+ *         description: Duplicate username/email or attempt to demote the last remaining administrator
  *       500:
  *         description: Unable to update user
  */
@@ -210,6 +210,8 @@ router.put('/users/:id', requireApiLogin, updateUser);
  *         description: Forbidden
  *       404:
  *         description: User not found
+ *       409:
+ *         description: Cannot delete the last remaining administrator
  *       500:
  *         description: Unable to delete user
  */
