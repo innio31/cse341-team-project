@@ -35,12 +35,28 @@
                     <span></span>
                 </label>
                 <ul>
-                    <li><a href="/trips">Trips</a></li>
-                    <li><a href="/trains">Trains</a></li>
-                    <li><a href="/about">About</a></li>
-                    <li><a href="/404">404</a></li>
-                    <li><a href="/500">500</a></li>
-                </ul>
+    <li><a href="/trips">Trips</a></li>
+    <li><a href="/trains">Trains</a></li>
+    <li><a href="/about">About</a></li>
+
+    <% if (isAuthenticated) { %>
+        <li>
+            <span>Welcome, <%= user.displayName %></span>
+        </li>
+
+        <li>
+            <form action="/logout" method="POST">
+                <button type="submit">Logout</button>
+            </form>
+        </li>
+    <% } else { %>
+        <li><a href="/login">Login</a></li>
+        <li><a href="/register">Register</a></li>
+    <% } %>
+
+    <li><a href="/404">404</a></li>
+    <li><a href="/500">500</a></li>
+</ul>
             </nav>
         </div>
     </header>
