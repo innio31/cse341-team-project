@@ -1,13 +1,56 @@
-/**
- * Load the authenticated user from the session.
- * Make the user available to controllers and EJS templates.
- */
-const loadUser = (req, res, next) => {
-    req.user = req.session?.user || null;
-    res.locals.user = req.user;
-    res.locals.isAuthenticated = Boolean(req.user);
+import mongoose from "mongoose";
+import { getSafeUserById } from "../models/users.js";
 
-    return next();
+/**
+ * Load the authenticated user from the session and synchronize their latest
+ * database record (including role) so role changes or deletions take effect
+ * immediately on existing sessions.
+ */
+const loadUser = async (req, res, next) => {
+    try {
+        const sessionUser = req.session?.user;
+
+        if (!sessionUser?.id) {
+            req.user = null;
+            res.locals.user = null;
+            res.locals.isAuthenticated = false;
+            return next();
+        }
+
+        const freshUser = mongoose.Types.ObjectId.isValid(sessionUser.id)
+            ? await getSafeUserById(sessionUser.id)
+            : null;
+
+        if (!freshUser) {
+            await new Promise((resolve) => {
+                req.session.destroy(() => {
+                    resolve();
+                });
+            });
+            res.clearCookie("connect.sid", { path: "/" });
+            req.user = null;
+            res.locals.user = null;
+            res.locals.isAuthenticated = false;
+            return next();
+        }
+
+        const currentUser = {
+            id: freshUser.id,
+            displayName: freshUser.displayName,
+            username: freshUser.username,
+            email: freshUser.email,
+            role: freshUser.role,
+        };
+
+        req.session.user = currentUser;
+        req.user = currentUser;
+        res.locals.user = currentUser;
+        res.locals.isAuthenticated = true;
+
+        return next();
+    } catch (error) {
+        return next(error);
+    }
 };
 
 /**
