@@ -6,3 +6,4 @@
 - Ask for review in the team Microsoft Teams channel when a PR is ready.
 - Run ESLint before opening a PR.
 - Keep PRs small and focused.
+- Verify all automated tests with `npm test` before requesting a review.
