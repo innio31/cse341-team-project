@@ -9,6 +9,21 @@ export async function getAllTrips() {
 }
 
 /**
+ * Retrieve distinct region and season values available across all trips.
+ */
+export async function getTripFilterOptions() {
+  const [regions, seasons] = await Promise.all([
+    trip.distinct('region'),
+    trip.distinct('bestSeason')
+  ]);
+
+  return {
+    regions: regions.filter(Boolean).sort(),
+    seasons: seasons.filter(Boolean).sort()
+  };
+}
+
+/**
  * Retrieve a paginated and sorted slice of trips along with total matching count.
  * @param {object} options
  * @param {object} [options.filter]

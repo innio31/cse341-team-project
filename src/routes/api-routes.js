@@ -37,7 +37,7 @@ router.get('/trains', async (req, res, next) => {
  * @openapi
  * /api/trips:
  *   get:
- *     summary: Get a paginated and sorted list of scenic train trips
+ *     summary: Get a paginated, filterable, searchable, and sortable list of scenic train trips
  *     tags:
  *       - Trips
  *     parameters:
@@ -58,6 +58,38 @@ router.get('/trains', async (req, res, next) => {
  *           default: 10
  *           minimum: 1
  *           maximum: 50
+ *       - in: query
+ *         name: region
+ *         required: false
+ *         description: Filter trips by region (case-insensitive; use "all" for no region filter)
+ *         schema:
+ *           type: string
+ *           enum:
+ *             - all
+ *             - central
+ *             - hokkaido
+ *             - kansai
+ *             - northern
+ *       - in: query
+ *         name: season
+ *         required: false
+ *         description: Filter trips by bestSeason (case-insensitive; use "all" for no season filter)
+ *         schema:
+ *           type: string
+ *           enum:
+ *             - all
+ *             - spring
+ *             - summer
+ *             - autumn
+ *             - winter
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         description: Case-insensitive keyword search across trip names and descriptions (1 to 100 characters)
+ *         schema:
+ *           type: string
+ *           minLength: 1
+ *           maxLength: 100
  *       - in: query
  *         name: sort
  *         required: false
@@ -82,7 +114,7 @@ router.get('/trains', async (req, res, next) => {
  *             - desc
  *     responses:
  *       200:
- *         description: Paginated trips list with pagination and sort metadata
+ *         description: Paginated trips list with applied query, pagination, sort, and available filter metadata
  *         content:
  *           application/json:
  *             schema:
@@ -92,6 +124,18 @@ router.get('/trains', async (req, res, next) => {
  *                   type: array
  *                   items:
  *                     type: object
+ *                 query:
+ *                   type: object
+ *                   properties:
+ *                     q:
+ *                       type: string
+ *                       nullable: true
+ *                     region:
+ *                       type: string
+ *                       nullable: true
+ *                     season:
+ *                       type: string
+ *                       nullable: true
  *                 pagination:
  *                   type: object
  *                   properties:
@@ -114,8 +158,19 @@ router.get('/trains', async (req, res, next) => {
  *                       type: string
  *                     order:
  *                       type: string
+ *                 availableFilters:
+ *                   type: object
+ *                   properties:
+ *                     regions:
+ *                       type: array
+ *                       items:
+ *                         type: string
+ *                     seasons:
+ *                       type: array
+ *                       items:
+ *                         type: string
  *       400:
- *         description: Invalid pagination or sort query parameters
+ *         description: Invalid pagination, filter, search, or sort query parameters
  *       500:
  *         description: Failed to fetch trips
  */
