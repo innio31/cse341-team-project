@@ -33,10 +33,116 @@ router.get('/trains', async (req, res, next) => {
 // TRIPS API
 // ==========================================
 
-// @route GET /api/trips
+/**
+ * @openapi
+ * /api/trips:
+ *   get:
+ *     summary: Get a paginated and sorted list of scenic train trips
+ *     tags:
+ *       - Trips
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number to retrieve (1-based)
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *           minimum: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of trips to return per page (maximum 50)
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *           minimum: 1
+ *           maximum: 50
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: Field to sort trips by
+ *         schema:
+ *           type: string
+ *           default: name
+ *           enum:
+ *             - name
+ *             - region
+ *             - bestSeason
+ *             - distance
+ *       - in: query
+ *         name: order
+ *         required: false
+ *         description: Sort direction
+ *         schema:
+ *           type: string
+ *           default: asc
+ *           enum:
+ *             - asc
+ *             - desc
+ *     responses:
+ *       200:
+ *         description: Paginated trips list with pagination and sort metadata
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     totalItems:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *                     hasNextPage:
+ *                       type: boolean
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *                 sort:
+ *                   type: object
+ *                   properties:
+ *                     field:
+ *                       type: string
+ *                     order:
+ *                       type: string
+ *       400:
+ *         description: Invalid pagination or sort query parameters
+ *       500:
+ *         description: Failed to fetch trips
+ */
 router.get('/trips', getAllTrips);
 
-// @route GET /api/trips/:id
+/**
+ * @openapi
+ * /api/trips/{id}:
+ *   get:
+ *     summary: Get details for a single trip by its slug identifier
+ *     tags:
+ *       - Trips
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Trip slug identifier
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Trip details object
+ *       404:
+ *         description: Trip not found
+ *       500:
+ *         description: Failed to fetch trip
+ */
 router.get('/trips/:id', getTripById);
 
 // ==========================================
