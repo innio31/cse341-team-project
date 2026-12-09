@@ -76,9 +76,18 @@ describe('Protected User Admin Page and API (Feature Set 3)', () => {
 
     const listRes = await agent.get('/api/users');
     expect(listRes.status).toBe(200);
-    expect(listRes.body).toHaveLength(1);
-    expect(listRes.body[0].id).toBe(userId);
-    expect(listRes.body[0]).not.toHaveProperty('passwordHash');
+    expect(listRes.body.users).toHaveLength(1);
+    expect(listRes.body.users[0].id).toBe(userId);
+    expect(listRes.body.users[0]).not.toHaveProperty('passwordHash');
+
+    expect(listRes.body.pagination).toEqual({
+      currentPage: 1,
+      perPage: 10,
+      totalItems: 1,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false
+    });
 
     // Cannot update another user
     const forbiddenUpdate = await agent.put(`/api/users/${otherId}`).send({
@@ -147,8 +156,19 @@ describe('Protected User Admin Page and API (Feature Set 3)', () => {
     // Admin gets all users without passwordHash
     const listRes = await agent.get('/api/users');
     expect(listRes.status).toBe(200);
-    expect(listRes.body).toHaveLength(2);
-    expect(listRes.body.every((u) => !Object.hasOwn(u, 'passwordHash'))).toBe(true);
+    expect(listRes.body.users).toHaveLength(2);
+    expect(
+      listRes.body.users.every((u) => !Object.hasOwn(u, 'passwordHash'))
+    ).toBe(true);
+
+    expect(listRes.body.pagination).toEqual({
+      currentPage: 1,
+      perPage: 10,
+      totalItems: 2,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false
+    });
 
     // Admin updates another user including role
     const updateRes = await agent.put(`/api/users/${targetId}`).send({
@@ -212,7 +232,7 @@ describe('Protected User Admin Page and API (Feature Set 3)', () => {
 
     const initialList = await secondaryAgent.get('/api/users');
     expect(initialList.status).toBe(200);
-    expect(initialList.body).toHaveLength(2);
+    expect(initialList.body.users).toHaveLength(2);
 
     // Primary admin demotes secondary admin to customer
     const demoteRes = await primaryAgent.put(`/api/users/${secondaryAdminId}`).send({
@@ -230,9 +250,9 @@ describe('Protected User Admin Page and API (Feature Set 3)', () => {
 
     const demotedList = await secondaryAgent.get('/api/users');
     expect(demotedList.status).toBe(200);
-    expect(demotedList.body).toHaveLength(1);
-    expect(demotedList.body[0].id).toBe(secondaryAdminId);
-    expect(demotedList.body[0].role).toBe('customer');
+    expect(demotedList.body.users).toHaveLength(1);
+    expect(demotedList.body.users[0].id).toBe(secondaryAdminId);
+    expect(demotedList.body.users[0].role).toBe('customer');
 
     const demotedEditOther = await secondaryAgent.put(`/api/users/${primaryAdminId}`).send({
       displayName: 'Hacked Primary',
@@ -304,4 +324,87 @@ describe('Protected User Admin Page and API (Feature Set 3)', () => {
     expect(demoteWithBackupRes.status).toBe(200);
     expect(demoteWithBackupRes.body.role).toBe('customer');
   });
+});
+test('admin can paginate users with correct metadata and username sorting', async () => {
+  for (let i = 1; i <= 12; i += 1) {
+    await seedAccount({
+      displayName: `Page User ${i}`,
+      username: `pageuser${String(i).padStart(2, '0')}`,
+      email: `pageuser${i}@example.com`,
+      password: 'Password123!',
+      roleName: 'customer'
+    });
+  }
+
+  await seedAccount({
+    displayName: 'Pagination Admin',
+    username: 'paginationadmin',
+    email: 'paginationadmin@example.com',
+    password: 'Password123!',
+    roleName: 'admin'
+  });
+
+  const agent = await loginAs(
+    'paginationadmin@example.com',
+    'Password123!'
+  );
+
+  const firstPage = await agent.get('/api/users?page=1&limit=10');
+
+  expect(firstPage.status).toBe(200);
+  expect(firstPage.body.users).toHaveLength(10);
+  expect(firstPage.body.pagination).toEqual({
+    currentPage: 1,
+    perPage: 10,
+    totalItems: 13,
+    totalPages: 2,
+    hasNextPage: true,
+    hasPreviousPage: false
+  });
+
+  const usernames = firstPage.body.users.map((user) => user.username);
+  expect(usernames).toEqual([...usernames].sort());
+
+  const secondPage = await agent.get('/api/users?page=2&limit=10');
+
+  expect(secondPage.status).toBe(200);
+  expect(secondPage.body.users).toHaveLength(3);
+  expect(secondPage.body.pagination).toEqual({
+    currentPage: 2,
+    perPage: 10,
+    totalItems: 13,
+    totalPages: 2,
+    hasNextPage: false,
+    hasPreviousPage: true
+  });
+});
+test('rejects invalid pagination parameters', async () => {
+  await seedAccount({
+    displayName: 'Pagination Admin',
+    username: 'paginationadmin',
+    email: 'paginationadmin@example.com',
+    password: 'Password123!',
+    roleName: 'admin'
+  });
+
+  const agent = await loginAs(
+    'paginationadmin@example.com',
+    'Password123!'
+  );
+
+  const invalidQueries = [
+    '?page=0',
+    '?page=-1',
+    '?page=abc',
+    '?page=1.5',
+    '?limit=0',
+    '?limit=-1',
+    '?limit=abc',
+    '?limit=11'
+  ];
+
+  for (const query of invalidQueries) {
+    const response = await agent.get(`/api/users${query}`);
+    expect(response.status).toBe(400);
+  }
 });
