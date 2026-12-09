@@ -9,6 +9,12 @@
         Hello, <%= user.displayName %>.
         You are logged in as an administrator.
     </p>
+
+    <nav class="admin-links" aria-label="Admin management links">
+        <ul>
+            <li><a href="/users" class="btn btn-primary">Manage Users</a></li>
+        </ul>
+    </nav>
 </section>
 
 <%- include('partials/footer') %>
