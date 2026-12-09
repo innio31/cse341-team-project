@@ -365,3 +365,45 @@
 .trips-error {
     color: #9e2a2b;
 }
+
+/* Filter and Search Controls */
+.trips-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-md);
+    max-width: var(--content-max-width);
+    margin: var(--space-lg) auto var(--space-md);
+    padding: var(--space-md);
+    background-color: var(--clr-surface);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+}
+
+.trips-filters .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xxs);
+    font-size: var(--font-size-sm);
+    color: var(--clr-text-primary);
+}
+
+.trips-filters .filter-search-group {
+    flex: 1 1 240px;
+}
+
+.trips-filters select,
+.trips-filters input[type="search"] {
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--clr-background);
+    color: var(--clr-text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.trips-filters .filter-actions {
+    display: flex;
+    gap: var(--space-xs);
+}
