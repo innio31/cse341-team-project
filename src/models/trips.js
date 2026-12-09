@@ -7,7 +7,7 @@ export async function getTripById(id) {
 export async function getAllTrips() {
   return trip.find({}).lean();
 }
-
+ 
 /**
  * Retrieve a paginated and sorted slice of trips along with total matching count.
  * @param {object} options

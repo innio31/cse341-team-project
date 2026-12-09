@@ -2,7 +2,7 @@ import {
   getTripById as findTripById,
   getPaginatedTrips
 } from '../models/trips.js';
-
+ 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;

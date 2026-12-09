@@ -24,7 +24,7 @@ const seedExtraTrips = async (count) => {
       imageUrl: '/images/routes/alpine-panorama.png'
     });
   }
-
+ 
   await getDb().collection('trips').insertMany(extraTrips);
 };
 
