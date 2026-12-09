@@ -13,79 +13,130 @@
         </select>
     </div>
 
+    <div id="trips-summary" class="pagination-summary" aria-live="polite"></div>
+
     <div class="routes-grid" id="trips-list">
         <p id="trips-loading">Loading trips...</p>
     </div>
 
+    <nav id="trips-pagination" class="pagination-controls" aria-label="Trips pagination" hidden>
+        <button type="button" id="pagination-prev" class="pagination-btn">Previous</button>
+        <div id="pagination-pages" class="pagination-pages"></div>
+        <button type="button" id="pagination-next" class="pagination-btn">Next</button>
+    </nav>
+ 
     <script>
-        document.addEventListener('DOMContentLoaded', async () => {
+        document.addEventListener('DOMContentLoaded', () => {
             const tripsList = document.getElementById('trips-list');
-            const loadingText = document.getElementById('trips-loading');
+            const summaryEl = document.getElementById('trips-summary');
+            const paginationNav = document.getElementById('trips-pagination');
+            const prevBtn = document.getElementById('pagination-prev');
+            const nextBtn = document.getElementById('pagination-next');
+            const pagesContainer = document.getElementById('pagination-pages');
             const regionFilter = document.getElementById('region-filter');
             const seasonFilter = document.getElementById('season-filter');
 
-            try {
-                const response = await fetch('/api/trips');
-                if (!response.ok) throw new Error('Failed to fetch trips');
+            const urlParams = new URLSearchParams(window.location.search);
+            const parsedInitialPage = Number.parseInt(urlParams.get('page'), 10);
+            const parsedInitialLimit = Number.parseInt(urlParams.get('limit'), 10);
 
-                const trips = await response.json();
+            let currentPage = Number.isInteger(parsedInitialPage) && parsedInitialPage >= 1 ? parsedInitialPage : 1;
+            const pageLimit =
+                Number.isInteger(parsedInitialLimit) && parsedInitialLimit >= 1 && parsedInitialLimit <= 50
+                    ? parsedInitialLimit
+                    : 10;
 
-                const regions = [...new Set(trips.map(t => t.region))];
-                const seasons = [...new Set(trips.map(t => t.bestSeason))];
+            let dropdownsInitialized = false;
 
-                regions.forEach(region => {
-                    regionFilter.innerHTML += `<option value="${region}">${region.charAt(0).toUpperCase() + region.slice(1)}</option>`;
+            const escapeHtml = (value) => {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            };
+
+            const capitalize = (value) => {
+                const str = String(value ?? '');
+                return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
+            };
+
+            const populateDropdowns = (trips) => {
+                if (dropdownsInitialized) {
+                    return;
+                }
+
+                const regions = [...new Set(trips.map((t) => t.region).filter(Boolean))].sort();
+                const seasons = [...new Set(trips.map((t) => t.bestSeason).filter(Boolean))].sort();
+
+                regions.forEach((region) => {
+                    const option = document.createElement('option');
+                    option.value = region;
+                    option.textContent = capitalize(region);
+                    regionFilter.appendChild(option);
                 });
 
-                seasons.forEach(season => {
-                    seasonFilter.innerHTML += `<option value="${season}">${season.charAt(0).toUpperCase() + season.slice(1)}</option>`;
+                seasons.forEach((season) => {
+                    const option = document.createElement('option');
+                    option.value = season;
+                    option.textContent = capitalize(season);
+                    seasonFilter.appendChild(option);
                 });
 
-                loadingText.style.display = 'none';
+                dropdownsInitialized = true;
+            };
+
+            const renderTrips = (trips) => {
                 tripsList.innerHTML = '';
 
-                trips.forEach(trip => {
+                if (!trips.length) {
+                    tripsList.innerHTML = '<p class="trips-empty">No trips found on this page.</p>';
+                    return;
+                }
+
+                trips.forEach((trip) => {
                     let highlightsHtml = '';
-                    if (trip.highlights && Array.isArray(trip.highlights)) {
-                        trip.highlights.forEach(highlight => {
-                            highlightsHtml += `<span class="highlight-tag">${highlight}</span>`;
+                    if (Array.isArray(trip.highlights)) {
+                        trip.highlights.forEach((highlight) => {
+                            highlightsHtml += `<span class="highlight-tag">${escapeHtml(highlight)}</span>`;
                         });
                     }
 
                     const card = `
-                    <div class="route-card ${trip.region}">
+                    <div class="route-card ${escapeHtml(trip.region)}">
                         <div class="route-header">
-                            <h2 class="route-name">${trip.name}</h2>
-                            <span class="route-region">${trip.region}</span>
+                            <h2 class="route-name">${escapeHtml(trip.name)}</h2>
+                            <span class="route-region">${escapeHtml(trip.region)}</span>
                         </div>
                         <div class="station-info">
                             <div class="station">
                                 <div class="station-type">From:</div>
-                                <div class="station-name">${trip.startStation}</div>
+                                <div class="station-name">${escapeHtml(trip.startStation)}</div>
                             </div>
                             <div class="route-arrow">&#8594;</div>
                             <div class="station">
                                 <div class="station-type">To:</div>
-                                <div class="station-name">${trip.endStation}</div>
+                                <div class="station-name">${escapeHtml(trip.endStation)}</div>
                             </div>
                         </div>
                         <div class="route-details">
                             <div class="detail-item">
                                 <span class="detail-icon">&#128337;</span>
-                                <span><span class="detail-label">Duration:</span> ${trip.duration}</span>
+                                <span><span class="detail-label">Duration:</span> ${escapeHtml(trip.duration)}</span>
                             </div>
                             <div class="detail-item">
                                 <span class="detail-icon">&#128205;</span>
-                                <span><span class="detail-label">Distance:</span> ${trip.distance}km</span>
+                                <span><span class="detail-label">Distance:</span> ${escapeHtml(trip.distance)}km</span>
                             </div>
                             <div class="detail-item">
-                                <span class="season-badge season-${trip.bestSeason}">
-                                    Best in ${trip.bestSeason}
+                                <span class="season-badge season-${escapeHtml(trip.bestSeason)}">
+                                    Best in ${escapeHtml(trip.bestSeason)}
                                 </span>
                             </div>
                         </div>
                         <div class="route-description">
-                            ${trip.description}
+                            ${escapeHtml(trip.description)}
                         </div>
                         <div class="highlights">
                             <div class="highlights-list">
@@ -93,7 +144,7 @@
                             </div>
                         </div>
                         <div class="route-actions">
-                            <a href="/trips/${trip.id}" class="view-details-btn">
+                            <a href="/trips/${encodeURIComponent(trip.id)}" class="view-details-btn">
                                 View Details &amp; Book &#8594;
                             </a>
                         </div>
@@ -101,13 +152,93 @@
                 `;
                     tripsList.insertAdjacentHTML('beforeend', card);
                 });
+            };
 
-            } catch (error) {
-                console.error("Error loading trips:", error);
-                loadingText.textContent = "Failed to load trips. Please try again later.";
-                loadingText.style.color = "red";
-            }
+            const renderPagination = (pagination, visibleCount) => {
+                const { page, limit, totalItems, totalPages, hasNextPage, hasPreviousPage } = pagination;
+
+                if (totalItems === 0) {
+                    summaryEl.textContent = 'Showing 0 trips';
+                    paginationNav.hidden = true;
+                    return;
+                }
+
+                const startItem = visibleCount > 0 ? (page - 1) * limit + 1 : 0;
+                const endItem = visibleCount > 0 ? startItem + visibleCount - 1 : 0;
+                summaryEl.textContent = `Showing ${startItem}-${endItem} of ${totalItems} trips (Page ${page} of ${totalPages})`;
+
+                paginationNav.hidden = false;
+                prevBtn.disabled = !hasPreviousPage;
+                nextBtn.disabled = !hasNextPage;
+
+                pagesContainer.innerHTML = '';
+                for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = `pagination-btn pagination-page-btn${pageNumber === page ? ' is-active' : ''}`;
+                    button.textContent = String(pageNumber);
+                    button.dataset.page = String(pageNumber);
+                    if (pageNumber === page) {
+                        button.setAttribute('aria-current', 'page');
+                        button.disabled = true;
+                    }
+                    pagesContainer.appendChild(button);
+                }
+            };
+
+            const loadTrips = async (page = 1) => {
+                currentPage = page;
+                tripsList.innerHTML = '<p id="trips-loading">Loading trips...</p>';
+
+                try {
+                    const params = new URLSearchParams({
+                        page: String(currentPage),
+                        limit: String(pageLimit)
+                    });
+
+                    const response = await fetch(`/api/trips?${params.toString()}`);
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch trips');
+                    }
+
+                    const payload = await response.json();
+                    const trips = Array.isArray(payload.data) ? payload.data : [];
+
+                    populateDropdowns(trips);
+                    renderTrips(trips);
+                    renderPagination(payload.pagination, trips.length);
+                } catch (error) {
+                    console.error('Error loading trips:', error);
+                    tripsList.innerHTML =
+                        '<p class="trips-error">Failed to load trips. Please try again later.</p>';
+                    summaryEl.textContent = '';
+                    paginationNav.hidden = true;
+                }
+            };
+
+            prevBtn.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    loadTrips(currentPage - 1);
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                loadTrips(currentPage + 1);
+            });
+
+            pagesContainer.addEventListener('click', (event) => {
+                const button = event.target.closest('button[data-page]');
+                if (!button) {
+                    return;
+                }
+                const targetPage = Number.parseInt(button.dataset.page, 10);
+                if (Number.isInteger(targetPage) && targetPage >= 1 && targetPage !== currentPage) {
+                    loadTrips(targetPage);
+                }
+            });
+
+            loadTrips(currentPage);
         });
     </script>
 
-    <%- include('../partials/footer') %>
+<%- include('../partials/footer') %>
