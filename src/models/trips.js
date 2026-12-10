@@ -7,7 +7,7 @@ export async function getTripById(id) {
 export async function getAllTrips() {
   return trip.find({}).lean();
 }
- 
+
 /**
  * Retrieve a paginated and sorted slice of trips along with total matching count.
  * @param {object} options
@@ -33,4 +33,25 @@ export async function getPaginatedTrips({
   ]);
 
   return { trips, totalItems };
+}
+
+export async function createTrip(tripData) {
+  const newTrip = new trip(tripData);
+  return newTrip.save();
+}
+
+export async function updateTrip(id, tripData) {
+  return trip.findOneAndUpdate(
+    { id },
+    { $set: tripData },
+    {
+      returnDocument: 'after',
+      runValidators: true,
+      lean: true
+    }
+  );
+}
+
+export async function deleteTrip(id) {
+  return trip.findOneAndDelete({ id });
 }

@@ -1,8 +1,12 @@
+
 import {
   getTripById as findTripById,
-  getPaginatedTrips
+  getPaginatedTrips,
+  createTrip as saveTrip,
+  updateTrip as modifyTrip,
+  deleteTrip as removeTrip
 } from '../models/trips.js';
- 
+
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
@@ -79,7 +83,10 @@ export async function getAllTrips(req, res) {
 
     let sort = DEFAULT_SORT;
     if (req.query.sort !== undefined) {
-      if (typeof req.query.sort !== 'string' || !ALLOWED_SORT_FIELDS.includes(req.query.sort.trim())) {
+      if (
+        typeof req.query.sort !== 'string' ||
+        !ALLOWED_SORT_FIELDS.includes(req.query.sort.trim())
+      ) {
         errors.push({
           field: 'sort',
           message: `sort must be one of: ${ALLOWED_SORT_FIELDS.join(', ')}.`
@@ -92,7 +99,10 @@ export async function getAllTrips(req, res) {
     let order = DEFAULT_ORDER;
     if (req.query.order !== undefined) {
       const normalizedOrder =
-        typeof req.query.order === 'string' ? req.query.order.trim().toLowerCase() : '';
+        typeof req.query.order === 'string'
+          ? req.query.order.trim().toLowerCase()
+          : '';
+
       if (!ALLOWED_ORDERS.includes(normalizedOrder)) {
         errors.push({
           field: 'order',
@@ -140,6 +150,113 @@ export async function getAllTrips(req, res) {
   }
 }
 
+export async function createTrip(req, res) {
+  try {
+    const { id, name } = req.body;
+
+    if (
+      typeof id !== 'string' ||
+      !id.trim() ||
+      typeof name !== 'string' ||
+      !name.trim()
+    ) {
+      return res.status(400).json({
+        error: 'Trip id and name are required.'
+      });
+    }
+
+    const existingTrip = await findTripById(id.trim());
+
+    if (existingTrip) {
+      return res.status(409).json({
+        error: 'A trip with this id already exists.'
+      });
+    }
+
+    const newTrip = await saveTrip({
+      ...req.body,
+      id: id.trim(),
+      name: name.trim()
+    });
+
+    return res.status(201).json(newTrip);
+  } catch (error) {
+    console.error('Error creating trip:', error);
+
+    if (error.code === 11000) {
+      return res.status(409).json({
+        error: 'A trip with this id already exists.'
+      });
+    }
+
+    return res.status(500).json({
+      error: 'Failed to create trip'
+    });
+  }
+}
+
+export async function updateTrip(req, res) {
+  try {
+    const { id } = req.params;
+    const updates = { ...req.body };
+
+    delete updates._id;
+    delete updates.__v;
+    delete updates.id;
+
+    if (
+      updates.name !== undefined &&
+      (typeof updates.name !== 'string' || !updates.name.trim())
+    ) {
+      return res.status(400).json({
+        error: 'Trip name must be a non-empty string.'
+      });
+    }
+
+    if (typeof updates.name === 'string') {
+      updates.name = updates.name.trim();
+    }
+
+    const updatedTrip = await modifyTrip(id, updates);
+
+    if (!updatedTrip) {
+      return res.status(404).json({
+        error: 'Trip not found'
+      });
+    }
+
+    return res.status(200).json(updatedTrip);
+  } catch (error) {
+    console.error('Error updating trip:', error);
+    return res.status(500).json({
+      error: 'Failed to update trip'
+    });
+  }
+}
+
+export async function deleteTrip(req, res) {
+  try {
+    const { id } = req.params;
+    const deletedTrip = await removeTrip(id);
+
+    if (!deletedTrip) {
+      return res.status(404).json({
+        error: 'Trip not found'
+      });
+    }
+
+    return res.status(200).json({
+      message: 'Trip deleted successfully',
+      data: deletedTrip
+    });
+  } catch (error) {
+    console.error('Error deleting trip:', error);
+    return res.status(500).json({
+      error: 'Failed to delete trip'
+    });
+  }
+}
+
 // ==========================================
 // EJS Controllers
 // ==========================================
@@ -154,7 +271,10 @@ export async function renderTripDetails(req, res) {
     }
 
     const { getDb } = await import('../db/connect.js');
-    details.schedules = await getDb().collection('schedules').find({ tripId }).toArray();
+    details.schedules = await getDb()
+      .collection('schedules')
+      .find({ tripId })
+      .toArray();
 
     return res.render('trips/details', {
       title: 'Trip Details',
