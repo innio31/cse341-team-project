@@ -227,7 +227,8 @@
 
                 const startItem = visibleCount > 0 ? (page - 1) * limit + 1 : 0;
                 const endItem = visibleCount > 0 ? startItem + visibleCount - 1 : 0;
-                summaryEl.textContent = `Showing ${startItem}-${endItem} of ${totalItems} trips (Page ${page} of ${totalPages})${filterSuffix}`;
+                const pageSummary = `Showing ${startItem}-${endItem} of ${totalItems} trips (Page ${page} of ${totalPages})`;
+                summaryEl.textContent = `${pageSummary}${filterSuffix}`;
 
                 paginationNav.hidden = false;
                 prevBtn.disabled = !hasPreviousPage;
