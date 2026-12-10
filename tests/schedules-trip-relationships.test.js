@@ -86,7 +86,9 @@ describe('W06 Feature Set 5 (Task 2): Schedule and Trip Relationship Tests', () 
   });
 
   test('adding a schedule for one trip updates only that trip schedule list', async () => {
-    await getDb().collection('schedules').insertOne({
+    const schedulesCollection = getDb().collection('schedules');
+
+    await schedulesCollection.insertOne({
       id: 901,
       tripId: 'winter-wetlands',
       departureTime: '16:00',
@@ -95,23 +97,27 @@ describe('W06 Feature Set 5 (Task 2): Schedule and Trip Relationship Tests', () 
       status: true
     });
 
-    const winterRes = await request(app).get('/api/trips/winter-wetlands/schedules');
-    expect(winterRes.status).toBe(200);
-    expect(winterRes.body).toHaveLength(2);
-    expect(winterRes.body.every((schedule) => schedule.tripId === 'winter-wetlands')).toBe(true);
-    expect(winterRes.body).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: 901,
-          tripId: 'winter-wetlands',
-          departureTime: '16:00'
-        })
-      ])
-    );
+    try {
+      const winterRes = await request(app).get('/api/trips/winter-wetlands/schedules');
+      expect(winterRes.status).toBe(200);
+      expect(winterRes.body).toHaveLength(2);
+      expect(winterRes.body.every((schedule) => schedule.tripId === 'winter-wetlands')).toBe(true);
+      expect(winterRes.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: 901,
+            tripId: 'winter-wetlands',
+            departureTime: '16:00'
+          })
+        ])
+      );
 
-    const alpineRes = await request(app).get('/api/trips/alpine-panorama/schedules');
-    expect(alpineRes.status).toBe(200);
-    expect(alpineRes.body).toHaveLength(2);
-    expect(alpineRes.body.some((schedule) => schedule.id === 901)).toBe(false);
+      const alpineRes = await request(app).get('/api/trips/alpine-panorama/schedules');
+      expect(alpineRes.status).toBe(200);
+      expect(alpineRes.body).toHaveLength(2);
+      expect(alpineRes.body.some((schedule) => schedule.id === 901)).toBe(false);
+    } finally {
+      await schedulesCollection.deleteOne({ id: 901 });
+    }
   });
 });
