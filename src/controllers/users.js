@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import {
   countUsersByRole,
-  getAllUsers as findAllUsers,
+  getPaginatedUsers,
   getSafeUserById,
   updateUserById,
   deleteUserById
@@ -24,24 +24,75 @@ export const usersAdminPage = (req, res) => {
 };
 
 /**
- * GET /api/users – return all users for admins, or only the signed-in user's record for customers.
+ * GET /api/users – return paginated users for admins,
+ * or only the signed-in user's record for customers.
  */
 export const getUsers = async (req, res) => {
   try {
+    const pageValue = req.query.page ?? '1';
+    const limitValue = req.query.limit ?? '10';
+
+    // Validate pagination parameters.
+    if (
+      typeof pageValue !== 'string' ||
+      !/^[1-9]\d*$/.test(pageValue) ||
+      typeof limitValue !== 'string' ||
+      !/^[1-9]\d*$/.test(limitValue)
+    ) {
+      return res.status(400).json({
+        message: 'Page and limit must be positive integers.'
+      });
+    }
+
+    const page = Number(pageValue);
+    const limit = Number(limitValue);
+
+    if (
+      !Number.isSafeInteger(page) ||
+      !Number.isSafeInteger(limit) ||
+      limit > 10
+    ) {
+      return res.status(400).json({
+        message: 'Page must be a valid positive integer and limit cannot exceed 10.'
+      });
+    }
+
+    let users;
+    let totalItems;
+
     if (req.user.role === 'admin') {
-      const users = await findAllUsers();
-      return res.status(200).json(users);
+      const result = await getPaginatedUsers(page, limit);
+      users = result.users;
+      totalItems = result.totalItems;
+    } else {
+      const ownUser = await getSafeUserById(req.user.id);
+
+      if (!ownUser) {
+        return res.status(404).json({ message: 'User not found.' });
+      }
+
+      totalItems = 1;
+      users = page === 1 ? [ownUser] : [];
     }
 
-    const ownUser = await getSafeUserById(req.user.id);
-    if (!ownUser) {
-      return res.status(404).json({ message: 'User not found.' });
-    }
+    const totalPages = Math.ceil(totalItems / limit);
 
-    return res.status(200).json([ownUser]);
+    return res.status(200).json({
+      users,
+      pagination: {
+        currentPage: page,
+        perPage: limit,
+        totalItems,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1
+      }
+    });
   } catch (error) {
     console.error('GET /api/users failed:', error);
-    return res.status(500).json({ message: 'Unable to retrieve users.' });
+    return res.status(500).json({
+      message: 'Unable to retrieve users.'
+    });
   }
 };
 

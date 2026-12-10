@@ -90,6 +90,35 @@ export async function getAllUsers() {
 }
 
 /**
+ * Retrieve a paginated list of users with populated roles.
+ * Password hashes are excluded from the returned records.
+ *
+ * @param {number} page - The requested page number.
+ * @param {number} limit - Maximum number of users per page.
+ * @returns {Promise<{users: object[], totalItems: number}>}
+ */
+export async function getPaginatedUsers(page, limit) {
+  const skip = (page - 1) * limit;
+
+  const [userDocs, totalItems] = await Promise.all([
+    User.find({})
+      .select('-passwordHash')
+      .populate('role')
+      .sort({ username: 1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    User.countDocuments({})
+  ]);
+
+  return {
+    users: userDocs.map(serializeUser),
+    totalItems
+  };
+}
+
+/**
  * Retrieve one safe user object by id (passwordHash excluded).
  */
 export async function getSafeUserById(id) {

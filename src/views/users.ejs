@@ -18,6 +18,12 @@
 
     <div id="users-list" class="users-list" aria-live="polite"></div>
 
+    <div id="users-pagination" class="users-pagination" hidden>
+        <button type="button" id="users-previous" class="btn btn-secondary">Previous</button>
+        <span id="users-page-info" aria-live="polite">Page 1 of 1</span>
+        <button type="button" id="users-next" class="btn btn-secondary">Next</button>
+    </div>
+
     <template id="user-card-template">
         <article class="user-card" data-user-id="">
             <div class="user-card-body">
@@ -83,6 +89,10 @@
         const emptyEl = document.getElementById('users-empty');
         const cardTemplate = document.getElementById('user-card-template');
         const editTemplate = document.getElementById('user-edit-template');
+        const paginationEl = document.getElementById('users-pagination');
+        const previousButton = document.getElementById('users-previous');
+        const nextButton = document.getElementById('users-next');
+        const pageInfoEl = document.getElementById('users-page-info');
 
         if (!container || !listEl || !cardTemplate || !editTemplate) {
             return;
@@ -92,6 +102,9 @@
         const currentUserRole = container.dataset.currentUserRole;
         const isAdmin = currentUserRole === 'admin';
         let usersById = new Map();
+        let currentPage = 1;
+        let totalPages = 1;
+        const usersPerPage = 10;
 
         const showStatus = (text, type = 'info') => {
             if (!text) {
@@ -127,13 +140,25 @@
             emptyEl.hidden = usersById.size > 0;
         };
 
-        const loadUsers = async () => {
+        const updatePagination = () => {
+            if (!isAdmin || totalPages <= 1) {
+                paginationEl.hidden = true;
+                return;
+            }
+
+            paginationEl.hidden = false;
+            pageInfoEl.textContent = `Page ${currentPage} of ${totalPages}`;
+            previousButton.disabled = currentPage <= 1;
+            nextButton.disabled = currentPage >= totalPages;
+        };
+
+        const loadUsers = async (page = currentPage) => {
             loadingEl.hidden = false;
             emptyEl.hidden = true;
             showStatus('');
 
             try {
-                const response = await fetch('/api/users');
+                const response = await fetch(`/api/users?page=${page}&limit=${usersPerPage}`);
                 if (response.status === 401) {
                     window.location.href = '/login';
                     return;
@@ -142,9 +167,14 @@
                     throw new Error('Unable to load users right now.');
                 }
 
-                const users = await response.json();
+                const data = await response.json();
+                const users = Array.isArray(data.users) ? data.users : [];
+
+                currentPage = data.pagination?.currentPage ?? page;
+                totalPages = data.pagination?.totalPages ?? 1;
                 usersById = new Map(users.map((item) => [item.id, item]));
                 renderUsers();
+                updatePagination();
             } catch (error) {
                 showStatus(error.message || 'Unable to load users right now.', 'error');
             } finally {
@@ -289,7 +319,19 @@
             }
         });
 
-        loadUsers();
+        previousButton.addEventListener('click', () => {
+            if (currentPage > 1) {
+                loadUsers(currentPage - 1);
+            }
+        });
+
+        nextButton.addEventListener('click', () => {
+            if (currentPage < totalPages) {
+                loadUsers(currentPage + 1);
+            }
+        });
+
+        loadUsers(1);
     })();
 </script>
 

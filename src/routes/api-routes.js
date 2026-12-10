@@ -272,21 +272,70 @@ router.get('/ticket-classes', (req, res) => {
 // USERS API (Protected)
 // ==========================================
 
+
 /**
  * @openapi
  * /api/users:
  *   get:
- *     summary: Get users visible to the authenticated user (all users for admins, own record for customers)
+ *     summary: Get a paginated list of users visible to the authenticated user
+ *     description: Administrators can retrieve all users. Customers can retrieve only their own account.
  *     tags:
  *       - Users
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number (defaults to 1)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of users per page (defaults to 10; maximum 10)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 10
+ *           default: 10
  *     responses:
  *       200:
- *         description: Array of safe user objects (without passwordHash)
+ *         description: Paginated list of safe user objects without passwordHash
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 users:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     currentPage:
+ *                       type: integer
+ *                     perPage:
+ *                       type: integer
+ *                     totalItems:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *                     hasNextPage:
+ *                       type: boolean
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *       400:
+ *         description: Invalid pagination parameters
  *       401:
  *         description: Authentication required
+ *       404:
+ *         description: User not found
  *       500:
  *         description: Unable to retrieve users
  */
+
 router.get('/users', requireApiLogin, getUsers);
 
 /**
