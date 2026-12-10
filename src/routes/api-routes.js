@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { getAllBookings } from '../controllers/bookings.js';
 import {
+  getAllSchedules,
+  getScheduleById,
   getSchedulesForTrip,
   getSchedulesForTripAndMonth
 } from '../controllers/schedules.js';
@@ -153,6 +155,48 @@ router.get('/trips/:id', getTripById);
 // ==========================================
 // SCHEDULES API
 // ==========================================
+
+/**
+ * @openapi
+ * /api/schedules:
+ *   get:
+ *     summary: Get all train schedules sorted by numeric schedule id
+ *     tags:
+ *       - Schedules
+ *     responses:
+ *       200:
+ *         description: Array of schedule objects
+ *       500:
+ *         description: Failed to fetch schedules
+ */
+router.get('/schedules', getAllSchedules);
+
+/**
+ * @openapi
+ * /api/schedules/{id}:
+ *   get:
+ *     summary: Get a single train schedule by its numeric schedule id
+ *     tags:
+ *       - Schedules
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Positive integer schedule identifier
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *     responses:
+ *       200:
+ *         description: Schedule details object
+ *       400:
+ *         description: Invalid schedule id
+ *       404:
+ *         description: Schedule not found
+ *       500:
+ *         description: Failed to fetch schedule
+ */
+router.get('/schedules/:id', getScheduleById);
 
 // @route GET /api/trips/:id/schedules
 // @route GET /api/trips/:id/schedules?month={month}
