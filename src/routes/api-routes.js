@@ -1,5 +1,11 @@
 import { Router } from 'express';
-import { getAllTrips, getTripById } from '../controllers/trips.js';
+import {
+  getAllTrips,
+  getTripById,
+  createTrip,
+  updateTrip,
+  deleteTrip
+} from '../controllers/trips.js';
 import { getAllBookings } from '../controllers/bookings.js';
 import {
   getAllSchedules,
@@ -16,7 +22,10 @@ import {
   updateUser,
   deleteUser
 } from '../controllers/users.js';
-import { requireApiLogin } from '../middleware/auth.js';
+import {
+  requireApiLogin,
+  requireApiRole
+} from '../middleware/auth.js';
 const router = Router();
 
 // ==========================================
@@ -151,6 +160,34 @@ router.get('/trips', getAllTrips);
  *         description: Failed to fetch trip
  */
 router.get('/trips/:id', getTripById);
+
+// ==========================================
+// TRIPS API - ADMIN WRITE OPERATIONS
+// ==========================================
+
+// Create a new trip (admin only)
+router.post(
+  '/trips',
+  requireApiLogin,
+  requireApiRole('admin'),
+  createTrip
+);
+
+// Update an existing trip (admin only)
+router.put(
+  '/trips/:id',
+  requireApiLogin,
+  requireApiRole('admin'),
+  updateTrip
+);
+
+// Delete an existing trip (admin only)
+router.delete(
+  '/trips/:id',
+  requireApiLogin,
+  requireApiRole('admin'),
+  deleteTrip
+);
 
 // ==========================================
 // SCHEDULES API
