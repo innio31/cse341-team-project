@@ -1,17 +1,37 @@
 <%- include('../partials/header') %>
     <h1><%- title %></h1>
 
-    <div id="filters">
-        Search by Region:
-        <select id="region-filter">
-            <option value="all">All Regions</option>
-        </select>
+    <form id="filters" class="trips-filters" aria-label="Filter and search trips">
+        <label class="filter-group" for="region-filter">
+            <span>Search by Region:</span>
+            <select id="region-filter" name="region">
+                <option value="all">All Regions</option>
+            </select>
+        </label>
 
-        Search by Season:
-        <select id="season-filter">
-            <option value="all">Any Season</option>
-        </select>
-    </div>
+        <label class="filter-group" for="season-filter">
+            <span>Search by Season:</span>
+            <select id="season-filter" name="season">
+                <option value="all">Any Season</option>
+            </select>
+        </label>
+
+        <label class="filter-group filter-search-group" for="keyword-search">
+            <span>Keyword Search:</span>
+            <input
+                type="search"
+                id="keyword-search"
+                name="q"
+                maxlength="100"
+                placeholder="Search trip name or description..."
+            >
+        </label>
+
+        <div class="filter-actions">
+            <button type="submit" id="search-submit-btn" class="pagination-btn is-active">Search</button>
+            <button type="button" id="clear-filters-btn" class="pagination-btn">Clear</button>
+        </div>
+    </form>
 
     <div id="trips-summary" class="pagination-summary" aria-live="polite"></div>
 
@@ -27,6 +47,7 @@
  
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            const filtersForm = document.getElementById('filters');
             const tripsList = document.getElementById('trips-list');
             const summaryEl = document.getElementById('trips-summary');
             const paginationNav = document.getElementById('trips-pagination');
@@ -35,6 +56,8 @@
             const pagesContainer = document.getElementById('pagination-pages');
             const regionFilter = document.getElementById('region-filter');
             const seasonFilter = document.getElementById('season-filter');
+            const keywordInput = document.getElementById('keyword-search');
+            const clearBtn = document.getElementById('clear-filters-btn');
 
             const urlParams = new URLSearchParams(window.location.search);
             const parsedInitialPage = Number.parseInt(urlParams.get('page'), 10);
@@ -45,6 +68,11 @@
                 Number.isInteger(parsedInitialLimit) && parsedInitialLimit >= 1 && parsedInitialLimit <= 50
                     ? parsedInitialLimit
                     : 10;
+
+            let selectedRegion = (urlParams.get('region') || 'all').trim().toLowerCase();
+            let selectedSeason = (urlParams.get('season') || 'all').trim().toLowerCase();
+            let searchQuery = (urlParams.get('q') || '').trim();
+            keywordInput.value = searchQuery;
 
             let dropdownsInitialized = false;
 
@@ -62,13 +90,13 @@
                 return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
             };
 
-            const populateDropdowns = (trips) => {
-                if (dropdownsInitialized) {
+            const populateDropdowns = (availableFilters) => {
+                if (dropdownsInitialized || !availableFilters) {
                     return;
                 }
 
-                const regions = [...new Set(trips.map((t) => t.region).filter(Boolean))].sort();
-                const seasons = [...new Set(trips.map((t) => t.bestSeason).filter(Boolean))].sort();
+                const regions = Array.isArray(availableFilters.regions) ? availableFilters.regions : [];
+                const seasons = Array.isArray(availableFilters.seasons) ? availableFilters.seasons : [];
 
                 regions.forEach((region) => {
                     const option = document.createElement('option');
@@ -84,14 +112,35 @@
                     seasonFilter.appendChild(option);
                 });
 
+                if (regions.includes(selectedRegion)) {
+                    regionFilter.value = selectedRegion;
+                } else {
+                    selectedRegion = 'all';
+                    regionFilter.value = 'all';
+                }
+
+                if (seasons.includes(selectedSeason)) {
+                    seasonFilter.value = selectedSeason;
+                } else {
+                    selectedSeason = 'all';
+                    seasonFilter.value = 'all';
+                }
+
                 dropdownsInitialized = true;
+            };
+
+            const hasActiveFilters = () => {
+                return selectedRegion !== 'all' || selectedSeason !== 'all' || searchQuery.length > 0;
             };
 
             const renderTrips = (trips) => {
                 tripsList.innerHTML = '';
 
                 if (!trips.length) {
-                    tripsList.innerHTML = '<p class="trips-empty">No trips found on this page.</p>';
+                    const emptyMessage = hasActiveFilters()
+                        ? 'No trips match your current search or filter criteria.'
+                        : 'No trips found on this page.';
+                    tripsList.innerHTML = `<p class="trips-empty">${emptyMessage}</p>`;
                     return;
                 }
 
@@ -154,18 +203,32 @@
                 });
             };
 
-            const renderPagination = (pagination, visibleCount) => {
+            const renderPagination = (pagination, visibleCount, activeQuery) => {
                 const { page, limit, totalItems, totalPages, hasNextPage, hasPreviousPage } = pagination;
+                const activeLabels = [];
+
+                if (activeQuery?.region) {
+                    activeLabels.push(`Region: ${capitalize(activeQuery.region)}`);
+                }
+                if (activeQuery?.season) {
+                    activeLabels.push(`Season: ${capitalize(activeQuery.season)}`);
+                }
+                if (activeQuery?.q) {
+                    activeLabels.push(`Keyword: "${activeQuery.q}"`);
+                }
+
+                const filterSuffix = activeLabels.length > 0 ? ` — Filters: ${activeLabels.join(', ')}` : '';
 
                 if (totalItems === 0) {
-                    summaryEl.textContent = 'Showing 0 trips';
+                    summaryEl.textContent = `Showing 0 trips${filterSuffix}`;
                     paginationNav.hidden = true;
                     return;
                 }
 
                 const startItem = visibleCount > 0 ? (page - 1) * limit + 1 : 0;
                 const endItem = visibleCount > 0 ? startItem + visibleCount - 1 : 0;
-                summaryEl.textContent = `Showing ${startItem}-${endItem} of ${totalItems} trips (Page ${page} of ${totalPages})`;
+                const pageSummary = `Showing ${startItem}-${endItem} of ${totalItems} trips (Page ${page} of ${totalPages})`;
+                summaryEl.textContent = `${pageSummary}${filterSuffix}`;
 
                 paginationNav.hidden = false;
                 prevBtn.disabled = !hasPreviousPage;
@@ -196,25 +259,66 @@
                         limit: String(pageLimit)
                     });
 
-                    const response = await fetch(`/api/trips?${params.toString()}`);
-                    if (!response.ok) {
-                        throw new Error('Failed to fetch trips');
+                    if (selectedRegion && selectedRegion !== 'all') {
+                        params.set('region', selectedRegion);
+                    }
+                    if (selectedSeason && selectedSeason !== 'all') {
+                        params.set('season', selectedSeason);
+                    }
+                    if (searchQuery) {
+                        params.set('q', searchQuery);
                     }
 
+                    const response = await fetch(`/api/trips?${params.toString()}`);
                     const payload = await response.json();
+
+                    if (!response.ok) {
+                        const errorMessage = Array.isArray(payload.errors) && payload.errors.length > 0
+                            ? payload.errors.map((e) => e.message).join(' ')
+                            : 'Failed to fetch trips.';
+                        throw new Error(errorMessage);
+                    }
+
                     const trips = Array.isArray(payload.data) ? payload.data : [];
 
-                    populateDropdowns(trips);
+                    populateDropdowns(payload.availableFilters);
                     renderTrips(trips);
-                    renderPagination(payload.pagination, trips.length);
+                    renderPagination(payload.pagination, trips.length, payload.query);
                 } catch (error) {
                     console.error('Error loading trips:', error);
                     tripsList.innerHTML =
-                        '<p class="trips-error">Failed to load trips. Please try again later.</p>';
+                        `<p class="trips-error">${escapeHtml(error.message || 'Failed to load trips. Please try again later.')}</p>`;
                     summaryEl.textContent = '';
                     paginationNav.hidden = true;
                 }
             };
+
+            regionFilter.addEventListener('change', () => {
+                selectedRegion = regionFilter.value;
+                loadTrips(1);
+            });
+
+            seasonFilter.addEventListener('change', () => {
+                selectedSeason = seasonFilter.value;
+                loadTrips(1);
+            });
+
+            filtersForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                searchQuery = keywordInput.value.trim();
+                keywordInput.value = searchQuery;
+                loadTrips(1);
+            });
+
+            clearBtn.addEventListener('click', () => {
+                selectedRegion = 'all';
+                selectedSeason = 'all';
+                searchQuery = '';
+                regionFilter.value = 'all';
+                seasonFilter.value = 'all';
+                keywordInput.value = '';
+                loadTrips(1);
+            });
 
             prevBtn.addEventListener('click', () => {
                 if (currentPage > 1) {
